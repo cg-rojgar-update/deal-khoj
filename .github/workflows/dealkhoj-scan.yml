@@ -1,0 +1,23 @@
+name: DealKhoj scheduled scanner
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run RSS scanner
+        env:
+          SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          SCANNER_CRON_SECRET: ${{ secrets.SCANNER_CRON_SECRET }}
+        run: |
+          test -n "$SUPABASE_FUNCTIONS_URL" || (echo 'Missing SUPABASE_FUNCTIONS_URL'; exit 1)
+          test -n "$SCANNER_CRON_SECRET" || (echo 'Missing SCANNER_CRON_SECRET'; exit 1)
+          curl --fail-with-body -sS -X POST "$SUPABASE_FUNCTIONS_URL/scan-sources" -H "x-cron-secret: $SCANNER_CRON_SECRET" -H 'Content-Type: application/json' -d '{}'
+      - name: Expire old offers
+        env:
+          SUPABASE_FUNCTIONS_URL: ${{ secrets.SUPABASE_FUNCTIONS_URL }}
+          SCANNER_CRON_SECRET: ${{ secrets.SCANNER_CRON_SECRET }}
+        run: |
+          curl --fail-with-body -sS -X POST "$SUPABASE_FUNCTIONS_URL/expire-deals" -H "x-cron-secret: $SCANNER_CRON_SECRET" -H 'Content-Type: application/json' -d '{}'
