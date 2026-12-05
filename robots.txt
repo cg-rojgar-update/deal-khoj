@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /admin.html
-Sitemap: https://YOUR_GITHUB_USERNAME.github.io/dealkhoj/sitemap.xml
