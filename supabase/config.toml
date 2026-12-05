@@ -1,0 +1,21 @@
+project_id = "dealkhoj"
+
+[functions.scan]
+# Each function authorises the caller itself (admin session or cron secret).
+verify_jwt = false
+
+[functions.generate-article]
+# Each function authorises the caller itself (admin session or cron secret).
+verify_jwt = false
+
+[functions.telegram-publish]
+# Each function authorises the caller itself (admin session or cron secret).
+verify_jwt = false
+
+[functions.verify-deal]
+# Each function authorises the caller itself (admin session or cron secret).
+verify_jwt = false
+
+[functions.automation]
+# Each function authorises the caller itself (admin session or cron secret).
+verify_jwt = false
