@@ -1,20 +1,33 @@
-name: Automation
+name: Build and deploy site
 on:
-  schedule: [{ cron: "*/15 * * * *" }]
+  push: { branches: [main] }
+  schedule: [{ cron: "17 * * * *" }]
   workflow_dispatch:
-permissions: {}
-concurrency: { group: automation, cancel-in-progress: false }
+  repository_dispatch: { types: [rebuild-site] }
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: false }
 jobs:
-  run:
+  deploy:
     runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.pages.outputs.page_url }}" }
     steps:
-      - name: Run scheduled tasks
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/build.mjs
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: pages
+        uses: actions/deploy-pages@v4
+      - name: Send Telegram announcements that were waiting for this deploy
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          code=$(curl -sS --max-time 160 --retry 2 --retry-delay 20 -o out.json -w '%{http_code}' -X POST "$SUPABASE_URL/functions/v1/automation" \
-            -H "x-cron-secret: $CRON_SECRET" -H "Content-Type: application/json" -d '{}')
-          cat out.json; echo
-          test "$code" = 200
-          jq -e '.failed | length == 0' out.json
+          sleep 30
+          curl -sS --max-time 150 -X POST "$SUPABASE_URL/functions/v1/telegram-publish" \
+            -H "x-cron-secret: $CRON_SECRET" -H "Content-Type: application/json" -d '{}'
