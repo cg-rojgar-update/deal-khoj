@@ -1,0 +1,20 @@
+name: Automation
+on:
+  schedule: [{ cron: "*/15 * * * *" }]
+  workflow_dispatch:
+permissions: {}
+concurrency: { group: automation, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run scheduled tasks
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          code=$(curl -sS --max-time 160 --retry 2 --retry-delay 20 -o out.json -w '%{http_code}' -X POST "$SUPABASE_URL/functions/v1/automation" \
+            -H "x-cron-secret: $CRON_SECRET" -H "Content-Type: application/json" -d '{}')
+          cat out.json; echo
+          test "$code" = 200
+          jq -e '.failed | length == 0' out.json
